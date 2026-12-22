@@ -142,7 +142,7 @@ func TestManagedLockDeadlineDoesNotRemoveWaiterLock(t *testing.T) {
 func TestManagedCreateAndReconnectWithoutOperatorKeys(t *testing.T) {
 	exe, root, file := managedFixture(t)
 	out, stderr, err := runLifecycleFixture(t, exe, "create")
-	if err != nil || !strings.Contains(out, "Machine ready") {
+	if err != nil || !strings.Contains(stderr, "Machine ready") {
 		t.Fatalf("managed create failed: %s %v", stderr, err)
 	}
 	data, err := os.ReadFile(file)
@@ -168,8 +168,8 @@ func TestManagedCreateAndReconnectWithoutOperatorKeys(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Setenv("HARVESTER_USER_DATA_FILE", filepath.Join(t.TempDir(), "removed-creation-file"))
-	out, stderr, err = runLifecycleFixture(t, exe, "create")
-	if err != nil || !strings.Contains(out, "Reusing existing") {
+	_, stderr, err = runLifecycleFixture(t, exe, "create")
+	if err != nil || !strings.Contains(stderr, "Reusing existing") {
 		t.Fatalf("reconnect reopened creation inputs: %s %v", stderr, err)
 	}
 	after, err := os.ReadFile(files[0])
@@ -305,6 +305,23 @@ func TestManagedDeletionRetainsKeysUntilRemoteDeletionIsConfirmed(t *testing.T) 
 			keys, err := filepath.Glob(filepath.Join(root, "*", "id_rsa"))
 			if err != nil || (len(keys) == 0) != (failure == "") {
 				t.Fatal("credential deletion did not follow proven remote deletion")
+			}
+			if failure == "disk" {
+				if err := os.Remove(filepath.Join(state, vm.Metadata.Name)); err != nil {
+					t.Fatal(err)
+				}
+				if _, stderr, err := runLifecycleFixture(t, exe, "create"); err == nil || !strings.Contains(stderr, "cleanup pending") {
+					t.Fatalf("unexpected create during cleanup: %s", stderr)
+				}
+				if _, stderr, err := runLifecycleFixture(t, exe, "delete"); err != nil {
+					t.Fatalf("retry: %s", stderr)
+				}
+				if _, err := os.Stat(keys[0]); !os.IsNotExist(err) {
+					t.Fatalf("retry retained key: %v", err)
+				}
+				if files, err := filepath.Glob(filepath.Join(root, "*.cleanup.json")); err != nil || len(files) != 0 {
+					t.Fatalf("cleanup journal remained: %v %v", files, err)
+				}
 			}
 		})
 	}

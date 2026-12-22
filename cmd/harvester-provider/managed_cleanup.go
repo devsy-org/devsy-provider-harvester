@@ -33,7 +33,7 @@ func loadManagedCleanup(c config) (*managedCleanup, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	const maxCleanupBytes = 4096
 	data, err := io.ReadAll(io.LimitReader(f, maxCleanupBytes+1))
 	if err != nil {
@@ -44,11 +44,12 @@ func loadManagedCleanup(c config) (*managedCleanup, error) {
 		cleanup.Slot != c.ManagedSlot || !validCleanupFingerprint(cleanup.Fingerprint) {
 		return nil, errors.New("invalid managed SSH cleanup state; refusing deletion")
 	}
-	if len(cleanup.Resources) != len(managedResources(c)) {
+	resources := managedResources(c)
+	if len(cleanup.Resources) != len(resources) {
 		return nil, errors.New("incomplete managed SSH cleanup state; refusing deletion")
 	}
 	anchored := false
-	for _, resource := range managedResources(c) {
+	for _, resource := range resources {
 		uid, ok := cleanup.Resources[resource.name]
 		if !ok || (uid != "" && !validResourceUID(uid)) {
 			return nil, errors.New("invalid resource UID in managed SSH cleanup state")
@@ -72,8 +73,8 @@ func saveManagedCleanup(c config, resources map[string]string) error {
 	if err != nil {
 		return err
 	}
-	defer os.Remove(f.Name())
-	defer f.Close()
+	defer func() { _ = os.Remove(f.Name()) }()
+	defer func() { _ = f.Close() }()
 	if err := protectManagedCreatedFile(f.Name()); err != nil {
 		return err
 	}

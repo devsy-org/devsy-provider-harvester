@@ -437,6 +437,10 @@ func lifecycleFixtureEnv(environ []string) []string {
 			"HARVESTER_IMAGE_TYPE", "HARVESTER_IMAGE_NAMESPACE", "HARVESTER_NAMESPACE", "HARVESTER_NETWORK",
 			"HARVESTER_SSH_FLAGS", "HARVESTER_SSH_HOST", "HARVESTER_SSH_USER", "HARVESTER_DISK", "HARVESTER_STORAGE_CLASS",
 			"HARVESTER_SSH_PUBLIC_KEY", "HARVESTER_USER_DATA", "HARVESTER_USER_DATA_FILE", "HARVESTER_CLOUD_INIT_TEMPLATE",
+			"GORACE", "MACHINE_FOLDER", "PROVIDER_FOLDER", "WORKSPACE_FOLDER",
+			"HARVESTER_SSH_MODE", "HARVESTER_SSH_KEY_PATH", "HARVESTER_MANAGED_SSH_DIR",
+			"HARVESTER_CONTAINER_RUNTIME", "HARVESTER_CONTAINER_COMMAND",
+			"HARVESTER_EXPECTED_VM_UID", "HARVESTER_EXPECTED_ROOTDISK_UID",
 			"HARVESTER_VM_NAME", "HARVESTER_CLOUD_INIT_PROFILE":
 			env = append(env, entry)
 		default:
@@ -489,6 +493,7 @@ func TestLifecycleProgressAndProtocolOutput(t *testing.T) {
 		want string
 	}{
 		{[]string{"status"}, "Running"},
+		{[]string{"runtime-command"}, "docker"},
 		{[]string{"command", "--command", "protocol-fixture"}, "protocol\x00bytes\n"},
 	} {
 		out, stderr, err := runLifecycleFixture(t, exe, tc.args...)

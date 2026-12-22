@@ -2,7 +2,10 @@ module github.com/devsy-org/devsy-provider-harvester
 
 go 1.26.0
 
-require k8s.io/apimachinery v0.37.4
+require (
+	golang.org/x/sys v0.35.0
+	k8s.io/apimachinery v0.37.4
+)
 
 require sigs.k8s.io/json v0.0.0-20250730193827-2d320260d730 // indirect
 

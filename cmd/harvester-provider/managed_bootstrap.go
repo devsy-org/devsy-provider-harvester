@@ -435,7 +435,7 @@ func managedDeletionSnapshot(c *config) (map[string]string, bool, error) {
 	if c.SSHMode != "managed" {
 		return nil, false, nil
 	}
-	resources := []struct{ kind, name string }{{"virtualmachine", c.VMName}, {"pvc", c.VMName + "-rootdisk"}, {"pvc", c.VMName + "-image"}, {"pvc", c.VMName + "-blankdisk"}}
+	resources := managedResources(*c)
 	snapshot := map[string]string{}
 	var identities []metadata
 	for _, resource := range resources {
@@ -465,7 +465,7 @@ func managedDeletionSnapshot(c *config) (map[string]string, bool, error) {
 }
 
 func removeManagedIdentity(c config) error {
-	for _, resource := range []struct{ kind, name string }{{"virtualmachine", c.VMName}, {"pvc", c.VMName + "-rootdisk"}, {"pvc", c.VMName + "-image"}, {"pvc", c.VMName + "-blankdisk"}} {
+	for _, resource := range managedResources(c) {
 		meta, err := ownedMetadata(c, resource.kind, resource.name)
 		if err != nil {
 			return err
@@ -473,6 +473,10 @@ func removeManagedIdentity(c config) error {
 		if meta != nil {
 			return errors.New("resource appeared during managed cleanup; retaining the SSH identity")
 		}
+	}
+	// A retry may find the key already removed but the journal still present.
+	if _, err := os.Lstat(filepath.Join(c.ManagedSSHDir, c.ManagedSlot, "id_rsa")); errors.Is(err, os.ErrNotExist) {
+		return nil
 	}
 	identity, err := managedIdentityAt(c.ManagedSSHDir, c.ManagedSlot, false)
 	if err != nil {

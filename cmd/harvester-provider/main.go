@@ -429,6 +429,11 @@ func apply(c config) error {
 			return err
 		}
 		defer unlock()
+		if pending, err := loadManagedCleanup(c); err != nil {
+			return err
+		} else if pending != nil {
+			return errors.New("managed SSH cleanup pending; retry deletion before creating a machine")
+		}
 	}
 	reused, err := reuseExistingVM(&c)
 	if err != nil {
@@ -998,6 +1003,26 @@ func deleteMachine(c config) error {
 			return fmt.Errorf("resource %s differs from the confirmed deletion UID; refusing cleanup", name)
 		}
 	}
+	if snapshot != nil {
+		pending, err := loadManagedCleanup(c)
+		if err != nil {
+			return err
+		}
+		if err := verifyManagedCleanupResources(pending, snapshot); err != nil {
+			return err
+		}
+		if pending != nil {
+			if removeKey && c.ManagedFingerprint != pending.Fingerprint {
+				return errors.New("managed SSH identity differs from pending cleanup")
+			}
+			c.ManagedFingerprint = pending.Fingerprint
+			removeKey = true
+		} else if removeKey {
+			if err := saveManagedCleanup(c, snapshot); err != nil {
+				return err
+			}
+		}
+	}
 	deleteResource := func(kind, name, endpoint string) (string, error) {
 		if expected := pinned[name]; expected != "" {
 			return deleteOwnedSnapshot(c, kind, name, endpoint, &expected)
@@ -1038,6 +1063,9 @@ func deleteMachine(c config) error {
 		if err := removeManagedIdentity(c); err != nil {
 			return err
 		}
+		if err := os.Remove(managedCleanupPath(c)); err != nil {
+			return err
+		}
 		progress("Managed SSH identity removed after confirmed VM and disk deletion")
 	}
 	progress("VM and PVC deletion confirmed")
@@ -1051,7 +1079,7 @@ func main() {
 		op = os.Args[1]
 	}
 	switch op {
-	case "image-options", "images", "init", "create", "delete", "start", "stop", "status", "command":
+	case "image-options", "images", "init", "create", "delete", "start", "stop", "status", "command", "runtime-command":
 	default:
 		op = "unknown"
 	}
