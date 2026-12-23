@@ -1,5 +1,7 @@
 # Harvester Provider for Devsy
 
+> Development has moved to [devsy-org/providers](https://github.com/devsy-org/providers/tree/main/harvester). This repository only hosts releases. Open issues and pull requests there.
+
 Run [Devsy](https://github.com/devsy-org/devsy) workspaces on Linux virtual machines provisioned by [Harvester](https://harvesterhci.io/).
 
 ## Getting started
