@@ -25,7 +25,7 @@ The Harvester account needs access to the selected images, virtual machines, sto
 
 ## Configuration
 
-Set options in Devsy Desktop or with `devsy provider set`. See [provider.yaml](provider.yaml) for all options and defaults. Important settings include:
+Set options in Devsy Desktop or with `devsy provider set`. See [provider.yaml](https://github.com/devsy-org/providers/blob/main/harvester/provider.yaml) for all options and defaults. Important settings include:
 
 | Option | Purpose |
 | --- | --- |
